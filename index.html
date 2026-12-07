@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TA互动世界 · 可恢复幸运饼干</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', 'Microsoft YaHei', 'PingFang SC', sans-serif; overflow-x: hidden; background: #f9f5ff; }
+        
+        /* 欢迎页 */
+        .welcome-page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(135deg, #8c52ff 0%, #ff914d 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 1000;
+            transition: opacity 0.8s cubic-bezier(0.2, 0.9, 0.4, 1.1), transform 0.8s ease;
+        }
+        .welcome-page.hidden { opacity: 0; transform: scale(1.08); pointer-events: none; }
+        .welcome-content { text-align: center; color: white; padding: 30px; animation: float 3s infinite ease; }
+        .welcome-content h1 { font-size: 5rem; letter-spacing: 12px; margin-bottom: 20px; text-shadow: 0 8px 25px rgba(0,0,0,0.2); }
+        .welcome-content p { font-size: 1.2rem; line-height: 2; opacity: 0.95; max-width: 600px; }
+        .tap-hint { margin-top: 60px; font-size: 1rem; animation: pulse 2s infinite; letter-spacing: 1px; }
+        
+        /* 主界面 - 90度渐变 */
+        .main-page {
+            min-height: 100vh;
+            background: linear-gradient(90deg, #fff7ad 0%, #ffa9f9 100%);
+            padding: 40px 30px;
+            display: none;
+        }
+        .main-page.visible { display: block; animation: fadeInUp 0.6s ease; }
+        .main-title-wrapper { text-align: center; margin-bottom: 50px; }
+        .main-title {
+            font-size: 2.6rem;
+            font-weight: 800;
+            background: linear-gradient(120deg, #8c52ff, #ff914d);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+        }
+        .main-subtitle { font-size: 1.2rem; color: #4a3a6e; font-weight: 500; }
+        .container { max-width: 1300px; margin: 0 auto; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; margin-bottom: 40px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-bottom: 40px; }
+        .full-card { margin-bottom: 40px; }
+        
+        .card {
+            background: transparent;
+            backdrop-filter: none;
+            border-radius: 36px;
+            padding: 1.6rem;
+            box-shadow: none;
+            transition: all 0.25s ease;
+            border: none;
+        }
+        .card-header { margin-bottom: 1.2rem; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+        .card-header.center { justify-content: center; }
+        .card-header h3 {
+            font-size: 1.65rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #8c52ff, #ff914d);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .card-sub { font-size: 0.85rem; color: #7c6b9e; background: rgba(240, 234, 255, 0.5); padding: 4px 12px; border-radius: 30px; }
+        
+        /* IP动图卡片 - 透明背景 */
+        .ip-gif-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 320px;
+            background: transparent;
+            padding-top: 0;
+        }
+        .ip-gif-card .card-header {
+            align-self: flex-start;
+            margin-bottom: 1.2rem;
+            padding-top: 1.6rem;
+        }
+        .ip-gif-wrapper {
+            width: 100%;
+            max-width: 280px;
+            margin: 0 auto;
+            border-radius: 48px;
+            overflow: hidden;
+            box-shadow: 0 20px 35px -10px rgba(140,82,255,0.3);
+            transition: transform 0.3s ease;
+        }
+        .ip-gif-wrapper:hover { transform: scale(1.02); }
+        .ip-gif { width: 100%; height: auto; display: block; }
+        
+        /* 第二张卡片：极简信息+动态Loading - 透明背景 */
+        .ip-intro-card {
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 24px;
+        }
+        .info-row-simple {
+            display: flex;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 12px;
+            border-bottom: 1px dashed rgba(140,82,255,0.2);
+            padding-bottom: 16px;
+            margin-bottom: 8px;
+        }
+        .info-label { font-size: 1.5rem; font-weight: 700; color: #2d1f4e; min-width: 110px; letter-spacing: 1px; }
+        .info-value {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #5e3a9e;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .coming-soon-tag {
+            background: rgba(242, 233, 255, 0.5);
+            border-radius: 60px;
+            padding: 6px 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #8c52ff;
+            letter-spacing: 1px;
+            box-shadow: inset 0 0 0 1px rgba(140,82,255,0.2);
+        }
+        .dynamic-loading {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(240, 234, 255, 0.4);
+            padding: 6px 18px;
+            border-radius: 60px;
+        }
+        .loading-text {
+            font-size: 1.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #8c52ff, #ff914d);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: 1px;
+        }
+        .loading-dots-group { display: flex; gap: 6px; align-items: center; }
+        .loading-dot-simple {
+            width: 8px;
+            height: 8px;
+            background: linear-gradient(135deg, #8c52ff, #ff914d);
+            border-radius: 50%;
+            animation: blinkWave 1.2s infinite alternate;
+        }
+        .loading-dot-simple:nth-child(2) { animation-delay: 0.2s; }
+        .loading-dot-simple:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes blinkWave {
+            0% { opacity: 0.3; transform: scale(0.7); }
+            100% { opacity: 1; transform: scale(1.2); }
+        }
+        
+        /* 翻翻乐样式 */
+        .flip-game-board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; max-width: 280px; margin: 0 auto; }
+        .flip-card { aspect-ratio: 1 / 1; perspective: 800px; cursor: pointer; }
+        .flip-card-inner { width: 100%; height: 100%; transition: transform 0.4s; transform-style: preserve-3d; border-radius: 16px; }
+        .flip-card.flipped .flip-card-inner, .flip-card.matched .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.6rem;
+        }
+        .flip-card-front { background: rgba(255, 239, 192, 0.7); color: #b3772e; font-size: 1.1rem; }
+        .flip-card-back { background: rgba(255, 255, 255, 0.8); transform: rotateY(180deg); font-size: 1.8rem; }
+        .flip-moves { text-align: center; margin-top: 12px; font-weight: 600; color: #4a2b7a; }
+        
+        /* ========= 幸运饼干 - 可恢复、多次点击 ========= */
+        .fortune-cookies-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px 16px;
+            justify-items: center;
+            margin-top: 20px;
+        }
+        .fortune-cookie-item {
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 85px;
+            height: 85px;
+            position: relative;
+            filter: drop-shadow(0 8px 12px rgba(0,0,0,0.12));
+        }
+        .fortune-cookie-item.highlight-cookie {
+            filter: drop-shadow(0 0 0 4px #ffd966) drop-shadow(0 0 18px #ffb347);
+            transform: scale(1.05);
+            transition: all 0.2s;
+        }
+        .cookie-wrapper { position: relative; width: 100%; height: 100%; }
+        .cookie-whole, .cookie-half-left, .cookie-half-right {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: opacity 0.2s, transform 0.5s cubic-bezier(0.34, 1.2, 0.64, 1);
+            pointer-events: none;
+        }
+        .cookie-half-left, .cookie-half-right { opacity: 0; }
+        .cookie-half-left { left: 0; transform-origin: right center; clip-path: inset(0 50% 0 0); }
+        .cookie-half-right { left: 0; transform-origin: left center; clip-path: inset(0 0 0 50%); }
+        
+        .fortune-cookie-item.cracked .cookie-whole { opacity: 0; }
+        .fortune-cookie-item.cracked .cookie-half-left { opacity: 1; transform: translateX(-12px) rotate(-35deg); }
+        .fortune-cookie-item.cracked .cookie-half-right { opacity: 1; transform: translateX(12px) rotate(35deg); }
+        
+        .fortune-cookie-item.restoring .cookie-half-left {
+            transform: translateX(0px) rotate(0deg);
+            opacity: 0;
+            transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1), opacity 0.2s;
+        }
+        .fortune-cookie-item.restoring .cookie-half-right {
+            transform: translateX(0px) rotate(0deg);
+            opacity: 0;
+            transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1), opacity 0.2s;
+        }
+        .fortune-cookie-item.restoring .cookie-whole { opacity: 1; transition: opacity 0.3s ease 0.1s; }
+        
+        .fortune-cookie-item.restored .cookie-half-left,
+        .fortune-cookie-item.restored .cookie-half-right { opacity: 0; transform: translateX(0px) rotate(0deg); }
+        .fortune-cookie-item.restored .cookie-whole { opacity: 1; }
+        
+        /* 扭蛋机样式 */
+        .gacha-showcase { display: flex; justify-content: center; align-items: center; flex-direction: column; }
+        .gashapon-machine {
+            position: relative;
+            width: 280px;
+            height: 380px;
+            cursor: pointer;
+            margin: 0 auto;
+        }
+        .machine-body {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 320px;
+            background: linear-gradient(145deg, #FFE0F0 0%, #FFC8DD 100%);
+            border-radius: 70px 70px 50px 50px;
+            border-bottom: 6px solid #ff9eb5;
+        }
+        .glass-dome {
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 220px;
+            height: 220px;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,245,0.9), rgba(255,210,230,0.4));
+            border-radius: 50%;
+            border: 3px solid rgba(255,255,245,0.9);
+            overflow: hidden;
+            z-index: 5;
+        }
+        .gashapon-balls { position: relative; width: 100%; height: 100%; }
+        .gashapon-ball {
+            position: absolute;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            animation: floatBall 3s infinite ease-in-out;
+            color: white;
+        }
+        .ball-pink { background: radial-gradient(circle at 35% 35%, #FF9ACD, #FF69B4); }
+        .ball-mint { background: radial-gradient(circle at 35% 35%, #A0F0D0, #3EB489); }
+        .ball-lavender { background: radial-gradient(circle at 35% 35%, #D9B8FF, #9B59B6); }
+        .ball-peach { background: radial-gradient(circle at 35% 35%, #FFD4A8, #FF8C42); }
+        .ball-sky { background: radial-gradient(circle at 35% 35%, #9AD7FF, #3B8FCC); }
+        .ball-cream { background: radial-gradient(circle at 35% 35%, #FFF0B5, #F4C542); }
+        .ball-1 { top: 65px; left: 35px; }
+        .ball-2 { top: 75px; left: 100px; }
+        .ball-3 { top: 55px; left: 150px; }
+        .ball-4 { top: 105px; left: 25px; }
+        .ball-5 { top: 110px; left: 85px; }
+        .ball-6 { top: 95px; left: 165px; }
+        .ball-7 { top: 140px; left: 55px; }
+        .ball-8 { top: 145px; left: 125px; }
+        .ball-9 { top: 170px; left: 35px; }
+        .ball-10 { top: 175px; left: 95px; }
+        .ball-11 { top: 165px; left: 155px; }
+        .ball-12 { top: 40px; left: 95px; }
+        @keyframes floatBall { 0%,100%{ transform: translateY(0px); } 50%{ transform: translateY(-5px); } }
+        
+        .metal-ring {
+            position: absolute;
+            top: 195px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 160px;
+            height: 22px;
+            background: linear-gradient(180deg, #F9E0A0, #D4AF37, #B68B40);
+            border-radius: 40px;
+            z-index: 8;
+        }
+        .panel-deco {
+            position: absolute;
+            bottom: 100px;
+            left: 20px;
+            right: 20px;
+            height: 80px;
+            background: rgba(245, 215, 225, 0.7);
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 25px;
+            z-index: 6;
+        }
+        .star-deco { font-size: 1.4rem; animation: starSpin 3s infinite linear; }
+        @keyframes starSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .gacha-knob {
+            position: absolute;
+            bottom: 48px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 68px;
+            height: 68px;
+            background: radial-gradient(circle at 35% 35%, #FFDD99, #F4A261);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            cursor: pointer;
+            z-index: 12;
+        }
+        .exit-slot {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 110px;
+            height: 38px;
+            background: linear-gradient(180deg, #5C3E2E, #3E2A1E);
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            z-index: 10;
+        }
+        .exit-light {
+            width: 12px;
+            height: 12px;
+            background: #FFD966;
+            border-radius: 50%;
+            animation: blinkLight 1s infinite;
+        }
+        @keyframes blinkLight { 0%,100%{ opacity: 0.4; } 50%{ opacity: 1; } }
+        
+        .gashapon-machine.shaking { animation: machineShake 0.4s both; }
+        @keyframes machineShake {
+            0% { transform: translate(0,0); }
+            20% { transform: translate(-6px,0); }
+            40% { transform: translate(6px,0); }
+            60% { transform: translate(-3px,0); }
+            80% { transform: translate(3px,0); }
+            100% { transform: translate(0,0); }
+        }
+        .gashapon-hint {
+            text-align: center;
+            margin-top: 20px;
+            font-weight: 700;
+            background: rgba(255, 240, 224, 0.6);
+            display: inline-block;
+            padding: 8px 24px;
+            border-radius: 60px;
+            color: #a65e2e;
+        }
+        
+        /* 情景问答卡片 */
+        .quiz-showcase {
+            background: transparent;
+            border-radius: 42px;
+            padding: 1.8rem;
+        }
+        .quiz-header-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+            background: white;
+            border-radius: 60px;
+            padding: 0.8rem 1.8rem;
+        }
+        .quiz-intro-text {
+            font-size: 1.3rem;
+            font-weight: 700;
+            background: linear-gradient(120deg, #8c52ff, #ff914d);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .send-email-btn {
+            background: linear-gradient(90deg, #8c52ff, #ff914d);
+            border: none;
+            color: white;
+            padding: 14px 32px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(140, 82, 255, 0.3);
+            transition: all 0.2s ease;
+        }
+        .send-email-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(140, 82, 255, 0.4);
+        }
+        .send-email-btn .btn-icon {
+            font-size: 2em;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+        .quiz-cards-grid { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 24px; 
+            margin-top: 20px; 
+        }
+        .quiz-card-item:nth-child(4),
+        .quiz-card-item:nth-child(5) {
+            grid-column: span 1;
+        }
+        /* 第二行2个题目左对齐 */
+        .quiz-cards-grid::after {
+            content: "";
+            grid-column: span 1;
+        }
+        .quiz-card-item {
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 32px;
+            padding: 1.4rem 1.2rem;
+            border: 1px solid rgba(140,82,255,0.2);
+        }
+        .quiz-card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
+            border-bottom: 2px dashed #ffd5b5;
+            padding-bottom: 10px;
+        }
+        .quiz-number-badge {
+            background: linear-gradient(135deg, #8c52ff, #ff914d);
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 30px;
+            color: white;
+            font-weight: 800;
+            font-size: 1.3rem;
+        }
+        .quiz-scene { font-weight: 700; font-size: 1rem; color: #392e5c; flex: 1; }
+        .quiz-options { display: flex; flex-direction: column; gap: 10px; }
+        .quiz-option {
+            background: #f9f3ff;
+            padding: 8px 12px;
+            border-radius: 60px;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .quiz-option.selected { background: linear-gradient(90deg, #e9dbff, #ffe1cb); border: 1px solid #8c52ff; }
+        .quiz-option-label {
+            background: #cdb5ff;
+            width: 26px;
+            height: 26px;
+            border-radius: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+        }
+        
+        /* 弹窗样式 */
+        .fortune-modal, .gashapon-modal, .flip-victory {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.65);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1100;
+        }
+        .show { display: flex !important; }
+        .fortune-modal-content, .gashapon-modal-content, .flip-victory-content {
+            background: white;
+            border-radius: 48px;
+            padding: 30px;
+            text-align: center;
+            max-width: 340px;
+            animation: bounceModal 0.3s;
+        }
+        .gashapon-result-ball {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            font-size: 2.2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            background: radial-gradient(circle at 35% 35%, #FFD966, #F39C12);
+        }
+        @keyframes bounceModal {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes float { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-12px); } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0%,100%{ opacity: 1; } 50%{ opacity: 0.6; } }
+        
+        @media (max-width: 880px) {
+            .grid-3, .grid-2 { grid-template-columns: 1fr; gap: 25px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 欢迎页 -->
+    <div class="welcome-page" id="welcomePage">
+        <div class="welcome-content">
+            <h1>TA</h1>
+            <p>不只在活动当天出现，而是365天都在你身边</p>
+            <p>提醒你"我们曾一起经历过什么"，也预告"接下来还有什么值得期待的"</p>
+            <div class="tap-hint">✨ 轻触开启 ✨</div>
+        </div>
+    </div>
+
+    <!-- 主界面 -->
+    <div class="main-page" id="mainPage">
+        <div class="main-title-wrapper">
+            <h2 class="main-title">探索TA的世界</h2>
+            <p class="main-subtitle">TA还没想好自己是谁……你来当"共创官"，帮TA把剩下的拼图拼完！</p>
+        </div>
+        <div class="container">
+            
+            <!-- 第一行：3个卡片 -->
+            <div class="grid-3">
+                <!-- IP动图卡片 -->
+                <div class="card ip-gif-card">
+                    <div class="card-header">
+                        <h3>✨ TA的灵动瞬间 ✨</h3>
+                    </div>
+                    <div class="ip-gif-wrapper">
+                        <img src="ip-character-nobg.gif" alt="IP Character" class="ip-gif">
+                    </div>
+                </div>
+                
+                <!-- 信息卡片 -->
+                <div class="card ip-intro-card">
+                    <div class="info-row-simple">
+                        <span class="info-label">Name:</span>
+                        <span class="coming-soon-tag">COMING SOON</span>
+                    </div>
+                    <div class="info-row-simple">
+                        <span class="info-label">Character:</span>
+                        <div class="dynamic-loading">
+                            <span class="loading-text">Loading</span>
+                            <div class="loading-dots-group">
+                                <span class="loading-dot-simple"></span>
+                                <span class="loading-dot-simple"></span>
+                                <span class="loading-dot-simple"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="info-row-simple">
+                        <span class="info-label">Slogan:</span>
+                        <span class="coming-soon-tag">COMING SOON</span>
+                    </div>
+                </div>
+                
+                <!-- 翻翻乐卡片 -->
+                <div class="card">
+                    <div class="card-header center">
+                        <h3>🐣 陪我一起玩</h3>
+                        <span class="card-sub">翻翻乐</span>
+                    </div>
+                    <div class="flip-game-board" id="flipGameBoard"></div>
+                    <div class="flip-moves">翻开: <span id="flipMoves">0</span> 次</div>
+                </div>
+            </div>
+            
+            <!-- 第二行：2个卡片 -->
+            <div class="grid-2">
+                <!-- 幸运饼干 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>🥠 幸运饼干</h3>
+                        <span class="card-sub">咔嚓 · 遇见幸运</span>
+                    </div>
+                    <p style="font-size: 0.85rem; color: #7c6b9e; margin-bottom: 15px;">✨ 点击饼干碎开得祝福，随后自动复原，可反复抽取 ✨</p>
+                    <div class="fortune-cookies-container" id="fortuneCookiesContainer"></div>
+                </div>
+                
+                <!-- 扭蛋机 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>🎰 梦幻扭蛋机</h3>
+                        <span class="card-sub">旋转幸运星</span>
+                    </div>
+                    <div class="gacha-showcase">
+                        <div class="gashapon-machine" id="gashaponMachine">
+                            <div class="glass-dome">
+                                <div class="gashapon-balls" id="gachaBallsContainer"></div>
+                            </div>
+                            <div class="metal-ring"></div>
+                            <div class="machine-body">
+                                <div class="panel-deco">
+                                    <span class="star-deco">⭐</span>
+                                    <span class="star-deco">✨</span>
+                                    <span class="star-deco">🌟</span>
+                                    <span class="star-deco">🌀</span>
+                                    <span class="star-deco">✨</span>
+                                </div>
+                            </div>
+                            <div class="gacha-knob" id="gachaKnob">🎁</div>
+                            <div class="exit-slot">
+                                <span class="exit-light"></span>
+                                <span class="exit-light"></span>
+                            </div>
+                        </div>
+                        <div class="gashapon-hint" id="gashaponHint">点击旋钮 扭出幸运 ✨</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 第三行：情景问答 -->
+            <div class="card full-card quiz-showcase">
+                <div class="quiz-header-card">
+                    <div class="quiz-intro-text">🧬 测出你的「文化基因代码」找到同类，一起拼出TA的灵魂</div>
+                    <button class="send-email-btn" id="sendAnswersBtn"><span class="btn-icon">💌</span> 发送答案至邮箱</button>
+                </div>
+                <div class="quiz-cards-grid" id="quizCardsGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 弹窗 -->
+    <div class="fortune-modal" id="fortuneModal">
+        <div class="fortune-modal-content">
+            <div id="modalFortuneZH" style="font-size: 1.4rem; font-weight: 700; color: #333; margin-bottom: 15px;"></div>
+            <div id="modalFortuneEN" style="font-size: 1rem; color: #666; font-style: italic; margin-bottom: 20px;"></div>
+            <p style="font-size: 0.85rem; color: #999;">点击关闭</p>
+        </div>
+    </div>
+
+    <div class="gashapon-modal" id="gashaponModal">
+        <div class="gashapon-modal-content">
+            <div class="gashapon-result-ball" id="gashaponResultBall"></div>
+            <p style="font-size: 1.2rem; font-weight: 700; color: #333; margin-bottom: 10px;">✨ 你的幸运数字</p>
+            <p style="font-size: 0.9rem; color: #666; margin-bottom: 15px;">凭此号码参与后期抽奖</p>
+            <button onclick="closeGashaponModal()" style="background: linear-gradient(90deg, #8c52ff, #ff914d); border: none; color: white; padding: 10px 30px; border-radius: 30px; font-weight: 700; cursor: pointer;">收下啦</button>
+        </div>
+    </div>
+
+    <div class="flip-victory" id="flipVictory">
+        <div class="flip-victory-content">
+            <h3 style="font-size: 1.5rem; color: #8c52ff; margin-bottom: 15px;">🎉 恭喜配对成功！</h3>
+            <p style="margin-bottom: 10px;">共翻开 <span id="flipFinalMoves">0</span> 次</p>
+            <button class="send-email-btn" onclick="initFlipGame()">再玩一次</button>
+        </div>
+    </div>
+
+    <script>
+        // 欢迎页
+        document.getElementById('welcomePage').addEventListener('click', () => {
+            setTimeout(() => {
+                document.getElementById('welcomePage').classList.add('hidden');
+                document.getElementById('mainPage').classList.add('visible');
+            }, 150);
+        });
+
+        // 翻翻乐
+        const animals = ['🦁','🐯','🐼','🐨','🦊','🐰','🐻','🐮','🐷','🐸'];
+        let cards = [], flipped = [], matched = 0, moves = 0, canFlip = true;
+
+        function shuffle(arr) {
+            for(let i=arr.length-1;i>0;i--){
+                let j=Math.floor(Math.random()*(i+1));
+                [arr[i],arr[j]]=[arr[j],arr[i]];
+            }
+            return arr;
+        }
+
+        function initFlipGame() {
+            let deck = [...animals, ...animals];
+            shuffle(deck);
+            cards = deck.map((animal,idx) => ({ animal, idx, flipped: false, matched: false }));
+            flipped = [];
+            matched = 0;
+            moves = 0;
+            canFlip = true;
+            document.getElementById('flipMoves').innerText = moves;
+            document.getElementById('flipVictory').classList.remove('show');
+            renderFlip();
+        }
+
+        function renderFlip() {
+            const board = document.getElementById('flipGameBoard');
+            board.innerHTML = '';
+            cards.forEach((c, i) => {
+                const cardDiv = document.createElement('div');
+                cardDiv.className = 'flip-card';
+                if(c.matched) cardDiv.classList.add('matched');
+                else if(c.flipped) cardDiv.classList.add('flipped');
+                cardDiv.innerHTML = `<div class="flip-card-inner"><div class="flip-card-front">${i+1}</div><div class="flip-card-back">${c.animal}</div></div>`;
+                cardDiv.onclick = () => flipCard(i);
+                board.appendChild(cardDiv);
+            });
+        }
+
+        function flipCard(idx) {
+            if(!canFlip || cards[idx].flipped || cards[idx].matched) return;
+            cards[idx].flipped = true;
+            flipped.push(idx);
+            renderFlip();
+            if(flipped.length === 2) {
+                moves++;
+                document.getElementById('flipMoves').innerText = moves;
+                canFlip = false;
+                const [a,b] = flipped;
+                if(cards[a].animal === cards[b].animal) {
+                    cards[a].matched = true;
+                    cards[b].matched = true;
+                    matched++;
+                    flipped = [];
+                    canFlip = true;
+                    renderFlip();
+                    if(matched === 10) {
+                        document.getElementById('flipFinalMoves').innerText = moves;
+                        document.getElementById('flipVictory').classList.add('show');
+                    }
+                } else {
+                    setTimeout(() => {
+                        cards[a].flipped = false;
+                        cards[b].flipped = false;
+                        flipped = [];
+                        canFlip = true;
+                        renderFlip();
+                    }, 800);
+                }
+            }
+        }
+        initFlipGame();
+
+        // 幸运饼干：支持碎开 -> 弹窗 -> 自动复原
+        const fortuneLibrary = [
+            { zh:'🌟 今天会有好事发生', en:'Something wonderful is on the horizon.' },
+            { zh:'🍀 你的勇敢会带来惊喜', en:'Your courage brings surprises.' },
+            { zh:'💖 有人正在默默欣赏你', en:'Someone admires you silently.' },
+            { zh:'✨ 保持好奇，答案自现', en:'Stay curious, the answer will come.' },
+            { zh:'🌸 温柔的你值得被爱', en:'Your kindness makes you loved.' },
+            { zh:'⭐️ 新机会正在靠近', en:'A new opportunity is approaching.' },
+            { zh:'🌈 所有等待终将圆满', en:'All waiting will be rewarded.' },
+            { zh:'🍬 今天适合尝试新事物', en:'Today is perfect to try something new.' }
+        ];
+
+        function initResettableCookies() {
+            const container = document.getElementById('fortuneCookiesContainer');
+            container.innerHTML = '';
+            const imgSrc = "https://s.coze.cn/t/sp66UmFoI1M/";
+            
+            for (let i = 0; i < 12; i++) {
+                const cookieDiv = document.createElement('div');
+                cookieDiv.className = 'fortune-cookie-item';
+                const randomInit = fortuneLibrary[Math.floor(Math.random() * fortuneLibrary.length)];
+                cookieDiv.setAttribute('data-current-zh', randomInit.zh);
+                cookieDiv.setAttribute('data-current-en', randomInit.en);
+                cookieDiv.innerHTML = `
+                    <div class="cookie-wrapper">
+                        <img class="cookie-whole" src="${imgSrc}" alt="饼干">
+                        <img class="cookie-half-left" src="${imgSrc}" alt="左半">
+                        <img class="cookie-half-right" src="${imgSrc}" alt="右半">
+                    </div>
+                `;
+
+                cookieDiv.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    if (cookieDiv.classList.contains('cracked') || cookieDiv.classList.contains('restoring')) return;
+
+                    const newFortune = fortuneLibrary[Math.floor(Math.random() * fortuneLibrary.length)];
+                    cookieDiv.setAttribute('data-current-zh', newFortune.zh);
+                    cookieDiv.setAttribute('data-current-en', newFortune.en);
+
+                    try {
+                        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.frequency.value = 1100;
+                        gain.gain.value = 0.12;
+                        osc.start();
+                        gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.25);
+                        osc.stop(audioCtx.currentTime + 0.2);
+                    } catch(e) {}
+
+                    cookieDiv.classList.add('cracked');
+                    cookieDiv.classList.add('highlight-cookie');
+                    setTimeout(() => cookieDiv.classList.remove('highlight-cookie'), 300);
+
+                    await new Promise(r => setTimeout(r, 480));
+                    const zhText = cookieDiv.getAttribute('data-current-zh');
+                    const enText = cookieDiv.getAttribute('data-current-en');
+                    document.getElementById('modalFortuneZH').innerHTML = zhText;
+                    document.getElementById('modalFortuneEN').innerHTML = enText;
+                    document.getElementById('fortuneModal').classList.add('show');
+
+                    const restoreHandler = () => {
+                        if (cookieDiv.classList.contains('restoring') || (!cookieDiv.classList.contains('cracked'))) return;
+                        cookieDiv.classList.remove('cracked');
+                        cookieDiv.classList.add('restoring');
+                        setTimeout(() => {
+                            cookieDiv.classList.remove('restoring');
+                            cookieDiv.style.transition = '';
+                        }, 450);
+                        document.getElementById('fortuneModal').removeEventListener('click', restoreHandler);
+                    };
+                    document.getElementById('fortuneModal').addEventListener('click', restoreHandler, { once: true });
+
+                    setTimeout(() => {
+                        if (cookieDiv.classList.contains('cracked') && !cookieDiv.classList.contains('restoring')) {
+                            cookieDiv.classList.remove('cracked');
+                            cookieDiv.classList.add('restoring');
+                            setTimeout(() => cookieDiv.classList.remove('restoring'), 450);
+                        }
+                        document.getElementById('fortuneModal').removeEventListener('click', restoreHandler);
+                    }, 5000);
+                });
+                container.appendChild(cookieDiv);
+            }
+        }
+
+        function closeFortuneModalGlobal() {
+            document.getElementById('fortuneModal').classList.remove('show');
+        }
+        document.getElementById('fortuneModal').addEventListener('click', closeFortuneModalGlobal);
+        initResettableCookies();
+
+        // 扭蛋机
+        let gachaNum = localStorage.getItem('gachaNumNewest'), isGacha = false;
+
+        function generateBalls() {
+            const container = document.getElementById('gachaBallsContainer');
+            if(!container) return;
+            container.innerHTML = '';
+            const colors = ['ball-pink','ball-mint','ball-lavender','ball-peach','ball-sky','ball-cream'];
+            const icons = ['⭐','💖','🌈','🌸','✨','🍀'];
+            for(let i=1;i<=12;i++) {
+                let ball = document.createElement('div');
+                ball.className = `gashapon-ball ${colors[Math.floor(Math.random()*colors.length)]} ball-${i}`;
+                ball.innerText = icons[Math.floor(Math.random()*icons.length)];
+                container.appendChild(ball);
+            }
+        }
+        generateBalls();
+
+        async function startGacha() {
+            if(isGacha || gachaNum) {
+                if(gachaNum) alert(`已有幸运数字：${gachaNum}`);
+                return;
+            }
+            isGacha = true;
+            const machine = document.getElementById('gashaponMachine');
+            machine.classList.add('shaking');
+            setTimeout(()=>machine.classList.remove('shaking'),500);
+            await new Promise(r=>setTimeout(r,600));
+            const num = Math.floor(Math.random()*100);
+            gachaNum = num;
+            localStorage.setItem('gachaNumNewest', num);
+            document.getElementById('gashaponHint').innerHTML = `🎲 幸运数字 ${num}`;
+            const ballDiv = document.getElementById('gashaponResultBall');
+            ballDiv.innerText = num;
+            document.getElementById('gashaponModal').classList.add('show');
+            isGacha = false;
+        }
+        document.getElementById('gachaKnob').addEventListener('click', startGacha);
+
+        function closeGashaponModal() {
+            document.getElementById('gashaponModal').classList.remove('show');
+        }
+
+        if(localStorage.getItem('gachaNumNewest')) {
+            gachaNum = localStorage.getItem('gachaNumNewest');
+            document.getElementById('gashaponHint').innerHTML = `🎲 幸运数字 ${gachaNum}`;
+        }
+
+        // 情景问答
+        const quizAnswers = {};
+        const questionsData = [
+            { scene:"项目遇到突发问题，项目上线前一天", options:["先上再说，出了问题我们再想办法","我们先评估风险等级和影响范围","按流程来，没有走完流程不能上线","客户那边我去沟通，尽量延后上线时间","能不能想个新方案，既能解决问题又不影响上线","把风险如实告诉客户，让他们决定"] },
+            { scene:"你需要另一个部门配合完成一项工作，但对方积极性不高", options:["不管归谁，我先做了再说","我们重新明确一下职责分工，再确认对接人","那就先放着，等领导开会上提了再说","我去找对方吃个饭，拉近关系再谈工作","能不能换个方式，不需要他们部门配合也能完成","直接找对方领导，把问题抛给上层解决"] },
+            { scene:"一个新来的员工因为经验不足，在重要工作上出了错", options:["谁没犯过错，下次注意就好","我们来复盘一下，看看问题出在哪","按制度该批评批评，该处罚处罚","先安慰一下，别让新人有太大心理负担","也许这个错误能带来新的工作思路","直接告诉他哪里错了，该怎么改"] },
+            { scene:"有人提出一个大胆的新想法，但还不成熟", options:["想法不错，先试试看！","我们需要先做调研，拿数据支撑再说","这个有风险，先放放再说","想法很好，谁愿意一起牵头落地","能不能再大胆一点，我们把方案再完善下","我觉得这个不太靠谱，还是按原来的来"] },
+            { scene:"一个投入了很多心血的创新项目最终失败了", options:["没事，下次再来！","我们复盘一下，哪里出了问题","以后类似项目要增加风险预案","大家辛苦了，先别急着找原因","这次失败了，但学到了很多经验","谁的责任就说清楚，不能就这么算了"] }
+        ];
+        const answerLabels = ['A','B','C','D','E','F'];
+
+        function buildQuizCards() {
+            const container = document.getElementById('quizCardsGrid');
+            container.innerHTML = '';
+            questionsData.forEach((q, idx) => {
+                const card = document.createElement('div');
+                card.className = 'quiz-card-item';
+                card.innerHTML = `<div class="quiz-card-header"><div class="quiz-number-badge">${idx+1}</div><div class="quiz-scene">${q.scene}</div></div><div class="quiz-options" id="quiz-opt-${idx}"></div>`;
+                container.appendChild(card);
+                const optsDiv = card.querySelector('.quiz-options');
+                q.options.forEach((opt, optIdx) => {
+                    const optDiv = document.createElement('div');
+                    optDiv.className = 'quiz-option';
+                    optDiv.setAttribute('data-q', idx);
+                    optDiv.setAttribute('data-answer', answerLabels[optIdx]);
+                    optDiv.innerHTML = `<span class="quiz-option-label">${answerLabels[optIdx]}</span><span>${opt}</span>`;
+                    optDiv.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        const parentOpts = this.closest('.quiz-options');
+                        parentOpts.querySelectorAll('.quiz-option').forEach(opt => opt.classList.remove('selected'));
+                        this.classList.add('selected');
+                        quizAnswers[(idx+1).toString()] = this.getAttribute('data-answer');
+                    });
+                    optsDiv.appendChild(optDiv);
+                });
+            });
+        }
+        buildQuizCards();
+
+        function sendAnswersToEmail() {
+            const sortedKeys = Object.keys(quizAnswers).sort((a,b)=>parseInt(a)-parseInt(b));
+            if(sortedKeys.length<5){
+                alert('请完成所有5道题目');
+                return;
+            }
+            const cultureTypes = {
+                'A':{name:'阿勇',emoji:'💪',color:'红色',trait:'行动派',desc:'敢冲敢拼'},
+                'B':{name:'阿智',emoji:'📊',color:'蓝色',trait:'理性派',desc:'逻辑清晰'},
+                'C':{name:'阿稳',emoji:'📋',color:'绿色',trait:'稳重派',desc:'按流程来'},
+                'D':{name:'阿暖',emoji:'🤗',color:'黄色',trait:'温暖派',desc:'关心人'},
+                'E':{name:'阿创',emoji:'💡',color:'紫色',trait:'创意派',desc:'脑洞大'},
+                'F':{name:'阿真',emoji:'🎤',color:'白色',trait:'真诚派',desc:'有啥说啥'}
+            };
+            const counts = {A:0,B:0,C:0,D:0,E:0,F:0};
+            sortedKeys.forEach(k=>{let ans=quizAnswers[k]; if(counts[ans]!==undefined) counts[ans]++;});
+            let maxType='A',maxCount=0;
+            for(let t in counts){if(counts[t]>maxCount){maxCount=counts[t]; maxType=t;}}
+            const dominant = cultureTypes[maxType];
+            const perception = `你眼中的我们，是${dominant.desc}的公司`;
+            const answersText = sortedKeys.map(k=>`第${k}题：${quizAnswers[k]}（${cultureTypes[quizAnswers[k]].name}）`).join('%0D%0A');
+            const submitTime = new Date().toLocaleString('zh-CN');
+            const luckyNumber = gachaNum ? gachaNum : '未抽取';
+
+            let cultureResult = `%0D%0A%0D%0A========== 你的企业文化画像 ==========%0D%0A%0D%0A根据你的5个选择：%0D%0A%0D%0A`;
+            for(let t in counts){
+                let ct=cultureTypes[t];
+                let bar='█'.repeat(counts[t]*3);
+                let percent=(counts[t]/5*100).toFixed(0);
+                cultureResult+=`${ct.emoji} ${ct.name} ${bar} ${counts[t]}次 (${percent}%)%0D%0A ${ct.color}：${ct.trait}%0D%0A%0D%0A`;
+            }
+            cultureResult+=`⭐ 你的文化感知是：%0D%0A${perception}%0D%0A%0D%0A在你眼中，我们是一家${dominant.desc}的公司%0D%0A%0D%0A========================================%0D%0A%0D%0A【幸运数字】%0D%0A${luckyNumber}`;
+
+            const finalBody = '【情景问答答案】%0D%0A%0D%0A' + answersText + '%0D%0A%0D%0A提交时间：' + submitTime + cultureResult;
+            window.location.href = 'mailto:hebeiren@habatrading.com?subject=' + encodeURIComponent('【TA互动网页】情景问答答案') + '&body=' + finalBody;
+        }
+        document.getElementById('sendAnswersBtn').addEventListener('click', sendAnswersToEmail);
+    </script>
+</body>
+</html>
